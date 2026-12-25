@@ -1,353 +1,69 @@
-# Fraud Alert Management Frontend
+# Fraud Alert Management · Angular dashboard
 
-An Angular web application for managing fraud alerts in financial systems. This frontend provides a comprehensive interface for viewing, filtering, and managing fraud alerts through an intuitive dashboard and detailed alert management interface.
+Investigate a flagged transaction, review the customer’s recent alerts, and record a decision. A small local API supplies five fictional cases so you can explore the interface without a backend account.
 
-## Features
+[Agent workshop](https://github.com/StavrosKetseas/azure-trust-agents) · [API client](./src/app/services/alert.service.ts) · [Portfolio](https://stavrosketseas.com/#works)
 
-- **Dashboard with Pipeline Overview**: Visual representation of the fraud alert pipeline with key metrics
-- **Alert Management**: List, filter, search, and bulk operations on fraud alerts
-- **Alert Details**: Comprehensive view of individual alerts with customer, transaction, and risk information
-- **Responsive Design**: Mobile-friendly interface built with Angular Material
-- **Real-time Updates**: Integration with fraud alert management API
+## Run the demo
 
-## Getting Started
+Use Node.js 22.12+ or 24 LTS and npm. Start both commands from the repository root in separate terminals.
 
-### Prerequisites
+**Terminal 1 · Local test data**
 
-- Node.js (version 22 or higher)
-- npm (comes with Node.js)
-- Docker (optional, for containerized deployment)
-
-## Running Locally
-
-### Installation
-
-1. Clone the repository:
-```bash
-git clone <repository-url>
-cd fraud-alert-management-front
+```sh
+node demo.mjs
 ```
 
-2. Install dependencies:
-```bash
-npm install
-```
+**Terminal 2 · Angular UI**
 
-3. Configure environment variables (optional):
-
-Create a `.env` file in the root directory (copy from `.env.example`):
-```bash
-cp .env.example .env
-```
-
-Edit `.env` with your values:
-```env
-API_URL=https://your-api-url.com
-API_KEY=your-api-key
-```
-
-4. Start the development server:
-```bash
+```sh
+npm ci
 npm start
 ```
 
-The application will be available at `http://localhost:4200`.
+Open [localhost:4200](http://localhost:4200). The default development configuration connects to `http://localhost:8080/v1`. Leave the local key empty. If you have configured a different service in `src/assets/env.js`, use a fresh checkout for this demo.
 
-### Available Scripts
+### A short walkthrough
 
-- `npm start`: Start development server
-- `npm run build`: Build for production
-- `npm run build:dev`: Build for development
-- `npm test`: Run unit tests
+1. Look at the dashboard. The sample starts with five alerts, two open.
+2. Filter the list to **CRITICAL** and open **DEMO-1**. Compare the transaction amount and the reason for the flag.
+3. Add a note, change the status and revisit the dashboard. The counts update when you return to the dashboard.
+4. Restart the demo server to restore all five records.
 
-## Running with Docker
+The demo binds only to the loopback interface and stores changes in memory. It supports the dashboard, pagination, filtering, details, notes, status updates, customer history and a basic export. It does not create alerts, authenticate users, score real transactions or persist changes.
 
-### Build the Docker Image
+## Checks
 
-```bash
-docker build -t fraud-alert-management-front:latest .
+```sh
+node --test demo.test.mjs
+npm run build
 ```
 
-### Run the Container
+The first command runs with Node alone. It starts a disposable instance on a free port, checks a complete review flow and confirms that a failed bulk edit leaves the first record intact. The second compiles the Angular production bundle. The local demo runs independently of the production server.
 
-#### Option 1: Using environment variables directly
+### Angular checks
 
-```bash
-docker run -d \
-  -p 8080:80 \
-  -e API_URL=https://your-api-url.com \
-  -e API_KEY=your-api-key \
-  --name fraud-alert-app \
-  fraud-alert-management-front:latest
+```sh
+npm test -- --watch=false --browsers ChromeHeadless
 ```
 
-#### Option 2: Using an .env file
+With Chrome installed this checks component creation and the title displayed in the navigation bar. Both component tests, the API round trip and the Angular development and production builds passed locally with Node 24. The production build reports a stylesheet budget warning for the dashboard.
 
-Create a `.env` file (copy from `.env.example`):
-```bash
-cp .env.example .env
-```
+## Where to make changes
 
-Edit `.env` with your values:
-```env
-API_URL=https://your-api-url.com
-API_KEY=your-api-key
-```
+| Question | File |
+| --- | --- |
+| Which URL opens the detail view? | [Routes](src/app/app.routes.ts) |
+| How does the dashboard calculate its counts? | [Dashboard component](src/app/components/dashboard/dashboard.component.ts) |
+| Which filters reach the server? | [HTTP service](src/app/services/alert.service.ts) |
+| What state is reset between demos? | [Fixtures and routes](demo.mjs) |
 
-Run with the .env file:
-```bash
-docker run -d \
-  -p 8080:80 \
-  --env-file .env \
-  --name fraud-alert-app \
-  fraud-alert-management-front:latest
-```
+## Connect a real service
 
-#### Option 3: Using Docker Compose
+The [service](./src/app/services/alert.service.ts) and [types](./src/app/models/alert.models.ts) define the HTTP contract. The browser reads runtime settings from [env.js](./src/assets/env.js) before bootstrapping. Angular development uses `npm start`. Docker has a separate [entrypoint](./docker-entrypoint.sh) that writes the runtime settings. Values shipped to a browser are public. Keep long-lived credentials on the server.
 
-Create a `docker-compose.yml`:
+This project is a fork of the workshop frontend. The local fixtures exercise the UI without requiring access to the original deployment.
 
-```yaml
-version: '3.8'
+## Ελληνικά
 
-services:
-  fraud-alert-app:
-    build: .
-    ports:
-      - "8080:80"
-    env_file:
-      - .env
-    restart: unless-stopped
-```
-
-Run with Docker Compose:
-```bash
-docker-compose up -d
-```
-
-### Access the Application
-
-Open your browser and navigate to:
-```
-http://localhost:8080
-```
-
-### Docker Commands
-
-#### View logs
-```bash
-docker logs fraud-alert-app
-```
-
-#### Stop the container
-```bash
-docker stop fraud-alert-app
-```
-
-#### Start the container
-```bash
-docker start fraud-alert-app
-```
-
-#### Remove the container
-```bash
-docker rm -f fraud-alert-app
-```
-
-#### View environment variables in running container
-```bash
-docker exec fraud-alert-app cat /usr/share/nginx/html/assets/env.js
-```
-
-## Configuration
-
-### Environment Variables
-
-The application supports runtime configuration through environment variables:
-
-- `API_URL`: Backend API endpoint URL (default: `http://localhost:8080/v1`)
-- `API_KEY`: API subscription key for authentication
-
-### How Environment Variables Work
-
-1. **Build Stage**: The Dockerfile uses Node.js to build the Angular app
-2. **Runtime Stage**: The built app is served by Nginx
-3. **Environment Injection**: The `docker-entrypoint.sh` script creates `/assets/env.js` with the environment variables at container startup
-4. **Angular Usage**: The app reads `window.env.API_URL` and `window.env.API_KEY` from the injected script
-
-## API Integration
-
-The application integrates with the Fraud Alert Management API and supports all operations defined in the OpenAPI specification.
-
-**API Source Code**: [fraud-alert-management-api](https://github.com/dsanchor/fraud-alert-management-api)
-
-### Supported Operations
-
-- **GET /alerts**: List and filter alerts
-- **GET /alerts/{id}**: Get alert details
-- **PATCH /alerts/{id}**: Update alert status and notes
-- **PATCH /alerts/bulk**: Bulk update alerts
-- **GET /alerts/stats**: Get alert statistics
-- **GET /customers/{id}/alerts**: Get customer alert history
-- **POST /alerts/{id}/notes**: Add notes to alerts
-
-## Project Structure
-
-```
-src/
-├── app/
-│   ├── components/
-│   │   ├── dashboard/          # Main dashboard component
-│   │   ├── alert-list/         # Alert listing and filtering
-│   │   └── alert-detail/       # Individual alert details
-│   ├── models/                 # TypeScript models
-│   ├── services/               # API services
-│   └── environments/           # Environment configurations
-├── assets/                     # Static assets
-└── styles.scss                # Global styles
-```
-
-### Component Overview
-
-#### Dashboard Component
-- Displays fraud pipeline overview cards
-- Shows transaction summary table
-- Displays alert statistics
-- Responsive design matching the provided design
-
-#### Alert List Component
-- Paginated list of alerts
-- Advanced filtering options (status, severity, customer, assignee)
-- Bulk operations for alert management
-- Sortable columns
-
-#### Alert Detail Component
-- Comprehensive alert information
-- Customer and transaction details
-- Risk factors and decision information
-- Notes management
-- Edit functionality
-
-## Deployment
-
-### CI/CD with GitHub Actions
-
-The project includes a GitHub Actions workflow that automatically builds and pushes Docker images to GitHub Container Registry (ghcr.io) on every push to the main branch.
-
-#### What the Workflow Does
-
-- Builds the Docker image on push to `main` branch or when a version tag is created
-- Pushes the image to GitHub Container Registry (ghcr.io)
-- Creates multiple tags:
-  - `latest` for main branch
-  - `v1.0.0`, `v1.0`, `v1` for version tags
-  - `main-<sha>` for specific commits
-- Supports multi-platform builds (amd64, arm64)
-- Caches layers for faster builds
-
-#### Using the Pre-built Image
-
-Pull and run the latest image from GitHub Container Registry:
-
-```bash
-# Pull the image
-docker pull ghcr.io/dsanchor/fraud-alert-management-front:latest
-
-# Run the container
-docker run -d \
-  -p 8080:80 \
-  -e API_URL=https://your-api-url.com \
-  -e API_KEY=your-api-key \
-  --name fraud-alert-app \
-  ghcr.io/dsanchor/fraud-alert-management-front:latest
-```
-
-Or use a specific version:
-```bash
-docker pull ghcr.io/dsanchor/fraud-alert-management-front:v1.0.0
-```
-
-#### Creating a Release
-
-To trigger a versioned build:
-
-```bash
-# Create and push a tag
-git tag -a v1.0.0 -m "Release version 1.0.0"
-git push origin v1.0.0
-```
-
-This will create images with tags: `v1.0.0`, `v1.0`, `v1`, and `latest`
-
-### Manual Container Registry Push
-
-#### GitHub Container Registry
-
-```bash
-# Login to GitHub Container Registry
-echo $GITHUB_TOKEN | docker login ghcr.io -u USERNAME --password-stdin
-
-# Tag and push
-docker tag fraud-alert-management-front:latest ghcr.io/dsanchor/fraud-alert-management-front:latest
-docker push ghcr.io/dsanchor/fraud-alert-management-front:latest
-```
-
-#### Docker Hub
-```bash
-docker tag fraud-alert-management-front:latest yourusername/fraud-alert-management-front:latest
-docker push yourusername/fraud-alert-management-front:latest
-```
-
-#### Azure Container Registry
-```bash
-# Login to ACR
-az acr login --name yourregistry
-
-# Tag and push
-docker tag fraud-alert-management-front:latest yourregistry.azurecr.io/fraud-alert-management-front:latest
-docker push yourregistry.azurecr.io/fraud-alert-management-front:latest
-```
-
-## Troubleshooting
-
-### Docker Issues
-
-#### Check if environment variables are injected
-```bash
-docker exec fraud-alert-app cat /usr/share/nginx/html/assets/env.js
-```
-
-#### Check Nginx logs
-```bash
-docker logs fraud-alert-app
-```
-
-#### Access container shell
-```bash
-docker exec -it fraud-alert-app sh
-```
-
-#### Rebuild without cache
-```bash
-docker build --no-cache -t fraud-alert-management-front:latest .
-```
-
-## Security Notes
-
-⚠️ **Important**: 
-- Never commit `.env` file to git (it's in `.gitignore`)
-- Keep your API keys secure
-- Use Docker secrets or Azure Key Vault in production
-- The entrypoint script only shows first 10 characters of API_KEY in logs
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
+Με το `node demo.mjs` και το `npm start` μπορείτε να εξετάσετε πέντε υποθετικές περιπτώσεις. Η επανεκκίνηση της τοπικής υπηρεσίας επαναφέρει τις αρχικές εγγραφές.
